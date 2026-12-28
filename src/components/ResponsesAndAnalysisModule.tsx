@@ -56,7 +56,7 @@ export function ResponsesModule({ interviews, onDeleteInterview }: ResponsesModu
           <div className="flex items-center gap-2.5">
             <button
               type="button"
-              onClick={() => exportInterviewsToSpreadsheet([selected], 'xlsx')}
+              onClick={() => void exportInterviewsToSpreadsheet([selected], 'xlsx')}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#342923] bg-white border border-[#d8c8b8] rounded-xl hover:bg-[#f8f3ee] whitespace-nowrap shrink-0"
             >
               <FileSpreadsheet className="w-3.5 h-3.5 text-[#96723e]" aria-hidden="true" />
@@ -64,7 +64,7 @@ export function ResponsesModule({ interviews, onDeleteInterview }: ResponsesModu
             </button>
             <button
               type="button"
-              onClick={() => exportInterviewsToSpreadsheet([selected], 'csv')}
+              onClick={() => void exportInterviewsToSpreadsheet([selected], 'csv')}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#342923] bg-white border border-[#d8c8b8] rounded-xl hover:bg-[#f8f3ee] whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
@@ -148,7 +148,7 @@ export function ResponsesModule({ interviews, onDeleteInterview }: ResponsesModu
           <button
             type="button"
             disabled={filtered.length === 0}
-            onClick={() => exportInterviewsToSpreadsheet(filtered, 'xlsx')}
+            onClick={() => void exportInterviewsToSpreadsheet(filtered, 'xlsx')}
             className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#342923] bg-white border border-[#d8c8b8] rounded-xl hover:bg-[#f8f3ee] disabled:opacity-45 whitespace-nowrap shrink-0"
           >
             <FileSpreadsheet className="w-4 h-4 text-[#96723e]" aria-hidden="true" />
@@ -157,7 +157,7 @@ export function ResponsesModule({ interviews, onDeleteInterview }: ResponsesModu
           <button
             type="button"
             disabled={filtered.length === 0}
-            onClick={() => exportInterviewsToSpreadsheet(filtered, 'csv')}
+            onClick={() => void exportInterviewsToSpreadsheet(filtered, 'csv')}
             className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#342923] bg-white border border-[#d8c8b8] rounded-xl hover:bg-[#f8f3ee] disabled:opacity-45 whitespace-nowrap shrink-0"
           >
             <Download className="w-4 h-4" aria-hidden="true" />
@@ -356,7 +356,7 @@ export function DiagnosticAnalysisModule({ interviews }: DiagnosticAnalysisModul
         {completed.length > 0 && (
           <button
             type="button"
-            onClick={() => exportInterviewsToSpreadsheet(completed, 'xlsx')}
+            onClick={() => void exportInterviewsToSpreadsheet(completed, 'xlsx')}
             className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#b87c82] hover:bg-[#9f6369] rounded-xl whitespace-nowrap shrink-0"
           >
             <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />

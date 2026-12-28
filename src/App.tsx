@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { AdminAuthGate } from './components/AdminAuthGate';
-import { AdminModule } from './components/AdminModule';
 import { InterviewModule } from './components/InterviewModule';
 import { TopBar } from './components/TopBar';
 import { WelcomeScreen } from './components/WelcomeScreen';
+
+const AdminModule = lazy(() =>
+  import('./components/AdminModule').then((m) => ({ default: m.AdminModule }))
+);
 import {
   createVersionSnapshot,
   loadABCProducts,
@@ -391,6 +394,13 @@ export default function App() {
 
         {(view === 'interview' || view === 'preview') && (
           <InterviewModule
+            key={
+              view === 'preview'
+                ? `preview-${latestVersion.id}`
+                : resumeDraftOnStart && activeDraft
+                ? `draft-${activeDraft.id}`
+                : 'new-interview'
+            }
             sections={sections}
             questions={questions}
             versionNumber={latestVersion.versionNumber}
@@ -418,36 +428,44 @@ export default function App() {
               onBack={() => setView('welcome')}
             />
           ) : (
-            <AdminModule
-              adminEmail={adminSessionEmail}
-              sections={sections}
-              questions={questions}
-              versions={versions}
-              interviews={interviews}
-              abcProducts={abcProducts}
-              abcThresholds={abcThresholds}
-              syncStatus={syncStatus}
-              onSaveQuestion={handleSaveQuestion}
-              onDeleteQuestion={handleDeleteQuestion}
-              onMoveQuestionOrder={handleMoveQuestionOrder}
-              onMoveQuestionToSection={handleMoveQuestionToSection}
-              onAddSection={handleAddSection}
-              onRenameSection={handleRenameSection}
-              onMoveSectionOrder={handleMoveSectionOrder}
-              onDeleteEmptySection={handleDeleteEmptySection}
-              onRestoreVersion={handleRestoreVersion}
-              onDeleteInterview={handleDeleteInterview}
-              onChangeABCProducts={handleChangeABCProducts}
-              onChangeABCThresholds={handleChangeABCThresholds}
-              onOpenPreview={() => {
-                setView('preview');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              onSignOut={() => {
-                setAdminSessionEmail(null);
-                setView('welcome');
-              }}
-            />
+            <Suspense
+              fallback={
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center text-sm text-[#6b5b51]">
+                  Cargando panel de administración...
+                </div>
+              }
+            >
+              <AdminModule
+                adminEmail={adminSessionEmail}
+                sections={sections}
+                questions={questions}
+                versions={versions}
+                interviews={interviews}
+                abcProducts={abcProducts}
+                abcThresholds={abcThresholds}
+                syncStatus={syncStatus}
+                onSaveQuestion={handleSaveQuestion}
+                onDeleteQuestion={handleDeleteQuestion}
+                onMoveQuestionOrder={handleMoveQuestionOrder}
+                onMoveQuestionToSection={handleMoveQuestionToSection}
+                onAddSection={handleAddSection}
+                onRenameSection={handleRenameSection}
+                onMoveSectionOrder={handleMoveSectionOrder}
+                onDeleteEmptySection={handleDeleteEmptySection}
+                onRestoreVersion={handleRestoreVersion}
+                onDeleteInterview={handleDeleteInterview}
+                onChangeABCProducts={handleChangeABCProducts}
+                onChangeABCThresholds={handleChangeABCThresholds}
+                onOpenPreview={() => {
+                  setView('preview');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onSignOut={() => {
+                  setAdminSessionEmail(null);
+                  setView('welcome');
+                }}
+              />
+            </Suspense>
           ))}
       </div>
     </div>

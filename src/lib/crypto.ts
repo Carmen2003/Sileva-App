@@ -12,14 +12,20 @@ function hexToBytes(hex: string): Uint8Array {
   return bytes;
 }
 
-export async function hashPassphrase(passphrase: string, existingSaltHex?: string): Promise<{ saltHex: string; hashHex: string }> {
+export async function hashPassphrase(
+  passphrase: string,
+  existingSaltHex?: string
+): Promise<{ saltHex: string; hashHex: string }> {
+  if (typeof globalThis.crypto === 'undefined' || !globalThis.crypto.subtle) {
+    throw new Error('Tu navegador o contexto actual no permite cifrado seguro (SHA-256).');
+  }
   const saltBytes = existingSaltHex
     ? hexToBytes(existingSaltHex)
-    : crypto.getRandomValues(new Uint8Array(16));
+    : globalThis.crypto.getRandomValues(new Uint8Array(16));
   const saltHex = bytesToHex(saltBytes);
   const encoder = new TextEncoder();
   const payload = encoder.encode(`${saltHex}:${passphrase}`);
-  const digest = await crypto.subtle.digest('SHA-256', payload);
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', payload);
   return {
     saltHex,
     hashHex: bytesToHex(new Uint8Array(digest)),

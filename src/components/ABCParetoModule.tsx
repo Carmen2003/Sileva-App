@@ -156,7 +156,7 @@ export function ABCParetoModule({
           />
           <button
             type="button"
-            onClick={() => downloadABCTemplate('xlsx')}
+            onClick={() => void downloadABCTemplate('xlsx')}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#57483f] bg-white border border-[#d8c8b8] rounded-xl hover:bg-[#f8f3ee] whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
@@ -429,7 +429,7 @@ export function ABCParetoModule({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => exportABCToSpreadsheet(analysis.rows, 'xlsx')}
+                  onClick={() => void exportABCToSpreadsheet(analysis.rows, 'xlsx')}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#342923] bg-[#f8f3ee] border border-[#e7ddd2] rounded-lg hover:bg-[#f2ebe3]"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5 text-[#96723e]" aria-hidden="true" />
@@ -437,7 +437,7 @@ export function ABCParetoModule({
                 </button>
                 <button
                   type="button"
-                  onClick={() => exportABCToSpreadsheet(analysis.rows, 'csv')}
+                  onClick={() => void exportABCToSpreadsheet(analysis.rows, 'csv')}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#342923] bg-[#f8f3ee] border border-[#e7ddd2] rounded-lg hover:bg-[#f2ebe3]"
                 >
                   <Download className="w-3.5 h-3.5" aria-hidden="true" />

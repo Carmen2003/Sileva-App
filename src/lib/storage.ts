@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import { DEFAULT_QUESTIONS, DEFAULT_SECTIONS, INITIAL_VERSION } from '../data/defaultSchema';
 import type {
   ABCProduct,
@@ -55,6 +54,21 @@ function safeWrite(key: string, value: unknown): boolean {
   } catch {
     return false;
   }
+}
+
+function safeRemove(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Ignore storage removal failures in restricted environments
+  }
+}
+
+function sanitizeCell(value: string): string {
+  if (/^[=+\-@\t\r]/.test(value)) {
+    return `'${value}`;
+  }
+  return value;
 }
 
 export function loadFormState(): {
@@ -115,7 +129,7 @@ export function loadActiveDraftId(): string | null {
 
 export function saveActiveDraftId(id: string | null): void {
   if (id === null) {
-    localStorage.removeItem(KEYS.activeDraftId);
+    safeRemove(KEYS.activeDraftId);
   } else {
     safeWrite(KEYS.activeDraftId, id);
   }
@@ -162,11 +176,13 @@ export function formatAnswerForExport(answer: InterviewAnswer | undefined): stri
   return base;
 }
 
-export function exportInterviewsToSpreadsheet(
+export async function exportInterviewsToSpreadsheet(
   interviews: Interview[],
   format: 'xlsx' | 'csv'
-): void {
+): Promise<void> {
   if (interviews.length === 0) return;
+
+  const XLSX = await import('xlsx');
 
   const questionHeaders = new Map<string, string>();
   interviews.forEach((interview) => {
@@ -181,18 +197,18 @@ export function exportInterviewsToSpreadsheet(
 
   const rows = interviews.map((interview) => {
     const row: Record<string, string> = {
-      ID_Entrevista: interview.id,
+      ID_Entrevista: sanitizeCell(interview.id),
       Estado: interview.status === 'completed' ? 'Completada' : 'Incompleta',
       Fecha_Creacion: new Date(interview.createdAt).toLocaleString('es-CO'),
       Fecha_Envio: interview.submittedAt
         ? new Date(interview.submittedAt).toLocaleString('es-CO')
         : '',
-      Propietaria_Encargada: interview.respondentName || '',
+      Propietaria_Encargada: sanitizeCell(interview.respondentName || ''),
       Version_Formulario: `v${interview.versionNumber}`,
     };
 
     questionHeaders.forEach((header, qId) => {
-      row[header] = formatAnswerForExport(interview.answers[qId]);
+      row[header] = sanitizeCell(formatAnswerForExport(interview.answers[qId]));
     });
 
     return row;
@@ -210,12 +226,17 @@ export function exportInterviewsToSpreadsheet(
   }
 }
 
-export function exportABCToSpreadsheet(rows: ABCRow[], format: 'xlsx' | 'csv'): void {
+export async function exportABCToSpreadsheet(
+  rows: ABCRow[],
+  format: 'xlsx' | 'csv'
+): Promise<void> {
+  const XLSX = await import('xlsx');
+
   const data = rows.map((r) => ({
     Ranking: r.rank,
-    Codigo: r.code,
-    Producto: r.name,
-    Categoria: r.category,
+    Codigo: sanitizeCell(r.code),
+    Producto: sanitizeCell(r.name),
+    Categoria: sanitizeCell(r.category),
     Cantidad_Vendida: r.quantitySold,
     Precio_Unitario: r.unitPrice,
     Costo_Unitario: r.unitCost ?? '',
@@ -224,7 +245,7 @@ export function exportABCToSpreadsheet(rows: ABCRow[], format: 'xlsx' | 'csv'): 
     Participacion_Pct: Number(r.sharePercent.toFixed(2)),
     Participacion_Acumulada_Pct: Number(r.cumulativePercent.toFixed(2)),
     Clasificacion_ABC: r.classification,
-    Periodo: r.period,
+    Periodo: sanitizeCell(r.period),
   }));
 
   const worksheet = XLSX.utils.json_to_sheet(data);
@@ -239,7 +260,9 @@ export function exportABCToSpreadsheet(rows: ABCRow[], format: 'xlsx' | 'csv'): 
   }
 }
 
-export function downloadABCTemplate(format: 'xlsx' | 'csv'): void {
+export async function downloadABCTemplate(format: 'xlsx' | 'csv'): Promise<void> {
+  const XLSX = await import('xlsx');
+
   const headers = [
     {
       Codigo: 'REF-001',
@@ -270,14 +293,36 @@ function normalizeHeader(h: string): string {
 }
 
 function parseNumeric(val: unknown): number {
-  if (typeof val === 'number') return val;
+  if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
   if (typeof val !== 'string') return 0;
-  const cleaned = val.replace(/[^\d.,-]/g, '').replace(/\./g, '').replace(',', '.');
-  const n = Number(cleaned);
+  const trimmed = val.replace(/[^\d.,-]/g, '').trim();
+  if (!trimmed) return 0;
+
+  const hasComma = trimmed.includes(',');
+  const hasDot = trimmed.includes('.');
+  let normalized = trimmed;
+
+  if (hasComma && hasDot) {
+    // Whichever separator appears last is the decimal mark
+    if (trimmed.lastIndexOf(',') > trimmed.lastIndexOf('.')) {
+      normalized = trimmed.replace(/\./g, '').replace(',', '.');
+    } else {
+      normalized = trimmed.replace(/,/g, '');
+    }
+  } else if (hasComma) {
+    const parts = trimmed.split(',');
+    normalized = parts.length === 2 && parts[1].length <= 2 ? trimmed.replace(',', '.') : trimmed.replace(/,/g, '');
+  } else if (hasDot) {
+    const parts = trimmed.split('.');
+    normalized = parts.length === 2 && parts[1].length <= 2 ? trimmed : trimmed.replace(/\./g, '');
+  }
+
+  const n = Number(normalized);
   return Number.isFinite(n) ? n : 0;
 }
 
 export async function parseABCSpreadsheet(file: File): Promise<ABCProduct[]> {
+  const XLSX = await import('xlsx');
   const buffer = await file.arrayBuffer();
   const workbook = XLSX.read(buffer, { type: 'array' });
   const firstSheet = workbook.Sheets[workbook.SheetNames[0]];

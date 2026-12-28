@@ -17,7 +17,7 @@ import {
   Trash2,
   TrendingUp,
 } from 'lucide-react';
-import { useMemo, useState, type DragEvent } from 'react';
+import { lazy, Suspense, useMemo, useState, type DragEvent } from 'react';
 import {
   QUESTION_TYPE_LABELS,
   type ABCProduct,
@@ -30,12 +30,15 @@ import {
   type Section,
   type SyncStatus,
 } from '../types';
-import { ABCParetoModule } from './ABCParetoModule';
 import { ConfirmModal } from './ConfirmModal';
 import { FirebaseGuideModule } from './FirebaseGuideModule';
 import { QuestionFormModal } from './QuestionFormModal';
 import { DiagnosticAnalysisModule, ResponsesModule } from './ResponsesAndAnalysisModule';
 import { VersionHistoryModule } from './VersionHistoryModule';
+
+const ABCParetoModule = lazy(() =>
+  import('./ABCParetoModule').then((m) => ({ default: m.ABCParetoModule }))
+);
 
 interface AdminModuleProps {
   adminEmail: string;
@@ -571,12 +574,20 @@ export function AdminModule({
           )}
 
           {tab === 'abc' && (
-            <ABCParetoModule
-              products={abcProducts}
-              thresholds={abcThresholds}
-              onChangeProducts={onChangeABCProducts}
-              onChangeThresholds={onChangeABCThresholds}
-            />
+            <Suspense
+              fallback={
+                <div className="bg-white border border-[#e7ddd2] rounded-2xl p-12 text-center text-sm text-[#6b5b51]">
+                  Cargando módulo ABC y gráfico de Pareto...
+                </div>
+              }
+            >
+              <ABCParetoModule
+                products={abcProducts}
+                thresholds={abcThresholds}
+                onChangeProducts={onChangeABCProducts}
+                onChangeThresholds={onChangeABCThresholds}
+              />
+            </Suspense>
           )}
 
           {tab === 'versions' && (
